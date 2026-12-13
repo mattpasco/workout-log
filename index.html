@@ -54,7 +54,7 @@
   <label id="sul" hidden>Swim units <select name="su"></select></label>
   <label>Calories <input name="cal" type="number" min="0"></label>
   <label>Avg HR (bpm) <input name="hr" type="number" min="0"></label>
-  <label>Max HR (bpm) <input name="hrmax" type="number" min="0"></label>
+  <label>Effort <select name="effort"><option value=""></option><option>Easy</option><option>Moderate</option><option>Hard</option></select></label>
   <label>Notes <input name="note"></label>
   <button class="go wide" id="sub">Add workout</button>
   <button type="button" class="wide" id="cancel" hidden>Cancel edit</button>
@@ -85,7 +85,7 @@ const TYPES = {
   "Pool Swim":      { kind: "swim" },
   "Hike":           { kind: "pace" },
   "Walk":           { kind: "pace" },
-  "Rest Day":       { kind: "rest", hide: ["min", "dist", "cal", "hr", "hrmax", "note"] },
+  "Rest Day":       { kind: "rest", hide: ["min", "dist", "cal", "hr", "effort", "note"] },
 };
 const M_PER = { km: 1000, mi: 1609.344 };
 const $ = s => document.querySelector(s), f = $("#f");
@@ -123,7 +123,7 @@ function render() {
     f.su.dataset.t = f.type.value;
   }
   const hide = TYPES[f.type.value].hide || [];
-  for (const k of ["min", "dist", "cal", "hr", "hrmax", "note"]) {
+  for (const k of ["min", "dist", "cal", "hr", "effort", "note"]) {
     f[k].parentElement.hidden = hide.includes(k);
     if (hide.includes(k)) f[k].value = "";
   }
@@ -131,7 +131,7 @@ function render() {
   $("#dl").textContent = `Distance (${isSwim(f.type.value) ? swimU(f.type.value, f.su.value) : unit})`;
   const live = items.filter(w => !w.del);
   $("#list").innerHTML = live.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).map(w => {
-    const bits = TYPES[w.type].kind === "rest" ? [] : [hm(w.min), dist(w), derived(w), w.cal && `${w.cal} kcal`, w.hr && `♥ ${w.hr}${w.hrmax ? "/" + w.hrmax : ""}`].filter(Boolean);
+    const bits = TYPES[w.type].kind === "rest" ? [] : [hm(w.min), dist(w), derived(w), w.cal && `${w.cal} kcal`, w.hr && `♥ ${w.hr}`, w.effort].filter(Boolean);
     return `<li><div><b>${w.type}</b> <small>${w.date}</small>${bits.length ? "<br>" + bits.join(" · ") : ""}${w.note ? `<br><small>${esc(w.note)}</small>` : ""}</div>
       <div><button class="del" data-edit="${w.id}" title="Edit" aria-label="Edit">✎</button><button class="del" data-id="${w.id}" title="Delete" aria-label="Delete">✕</button></div></li>`;
   }).join("") || '<li class="mut">No workouts yet.</li>';
@@ -176,7 +176,7 @@ f.onsubmit = e => {
     id: editing ?? Date.now(), upd: Date.now(), date: f.date.value, type: f.type.value, min: n("min") ?? 0,
     su: isSwim(f.type.value) ? f.su.value : undefined,
     m: d == null ? undefined : d * (isSwim(f.type.value) ? swimF(f.type.value, f.su.value) : M_PER[unit]),
-    cal: n("cal"), hr: n("hr"), hrmax: n("hrmax"), note: f.note.value.trim() || undefined,
+    cal: n("cal"), hr: n("hr"), effort: f.effort.value || undefined, note: f.note.value.trim() || undefined,
   });
   save(); sync();
   resetForm();
@@ -184,7 +184,7 @@ f.onsubmit = e => {
 
 function resetForm() {
   editing = null;
-  for (const k of ["min", "dist", "cal", "hr", "hrmax", "note"]) f[k].value = "";
+  for (const k of ["min", "dist", "cal", "hr", "effort", "note"]) f[k].value = "";
   $("#sub").textContent = "Add workout"; $("#cancel").hidden = true;
   render();
 }
@@ -199,7 +199,7 @@ $("#list").onclick = e => {
     render();
     f.su.value = w.su || "m";
     f.dist.value = w.m == null ? "" : +(w.m / per(w)).toFixed(3);
-    f.cal.value = w.cal ?? ""; f.hr.value = w.hr ?? ""; f.hrmax.value = w.hrmax ?? ""; f.note.value = w.note ?? "";
+    f.cal.value = w.cal ?? ""; f.hr.value = w.hr ?? ""; f.effort.value = w.effort ?? ""; f.note.value = w.note ?? "";
     $("#sub").textContent = "Save changes"; $("#cancel").hidden = false;
     render(); f.scrollIntoView();
   } else if (id && confirm("Delete this workout?")) {
